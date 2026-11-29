@@ -29,7 +29,7 @@
   --shadow-sm: 0 1px 2px rgba(16, 36, 28, 0.05);
   --shadow: 0 1px 2px rgba(16, 36, 28, 0.04), 0 18px 40px -28px rgba(16, 36, 28, 0.45);
   --font: 'Inter', 'Padauk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mm: 'Padauk', 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+  --font-mm: 'Inter', 'Padauk', 'Noto Sans Myanmar', 'Myanmar Text', system-ui, sans-serif;
   --sidebar-w: 264px;
 }
 
@@ -2725,6 +2725,66 @@ a {
   }
   body.nav-open .sidebar {
     z-index: 40;
+  }
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  flex: none;
+  padding: 3px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.lang-switch button {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  line-height: 1.6;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.lang-switch button:hover {
+  color: var(--ink);
+}
+
+.lang-switch button.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.login-lang {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.login-lang .lang-switch {
+  border-color: var(--line);
+}
+
+@media (max-width: 640px) {
+  .topbar .userchip {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 6px;
+  }
+  .lang-switch button {
+    padding: 4px 7px;
+  }
+  .login-card {
+    padding-top: 22px;
   }
 }
 
