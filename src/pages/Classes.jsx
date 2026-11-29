@@ -27,6 +27,16 @@ import {
   studentMetrics,
   teacherById
 } from '../lib/model';
+import {
+  courseById,
+  courseTitle,
+  planForWeek,
+  prepStats,
+  resolvedTrack,
+  trackForClass,
+  weekForLesson
+} from '../lib/plans';
+import { lessonCourses } from '../data/lessonPlans';
 
 const TABS = ['overview', 'roster', 'lessons', 'assessments', 'attendance'];
 
@@ -165,7 +175,7 @@ export function ClassesList({ db, user, navigate }) {
   );
 }
 
-export function ClassDetail({ db, user, id, tab, navigate, updateAttendance, saveScore, toggleLesson }) {
+export function ClassDetail({ db, user, id, tab, navigate, updateAttendance, saveScore, toggleLesson, prep, tracks, setClassTrack }) {
   const { t, en, cn, ln, lsub, an, personName, teacherRole, schedule } = useI18n();
   const [openLesson, setOpenLesson] = useState('');
   const [pickedA, setPickedA] = useState('');
@@ -238,6 +248,10 @@ export function ClassDetail({ db, user, id, tab, navigate, updateAttendance, sav
           openLesson={openLesson}
           setOpenLesson={setOpenLesson}
           toggleLesson={toggleLesson}
+          navigate={navigate}
+          prep={prep}
+          tracks={tracks}
+          setClassTrack={setClassTrack}
         />
       ) : null}
       {activeTab === 'assessments' ? (
@@ -397,30 +411,84 @@ function ClassRoster({ db, cls, m, navigate }) {
   );
 }
 
-function ClassLessons({ db, cls, openLesson, setOpenLesson, toggleLesson }) {
-  const { t, cn, ln, lsub, personName } = useI18n();
+function ClassLessons({ db, cls, openLesson, setOpenLesson, toggleLesson, navigate, prep, tracks, setClassTrack }) {
+  const { t, en, lang, ln, lsub, personName } = useI18n();
   const total = cls.studentIds.length;
+  const explicitTrack = tracks ? tracks[cls.id] : undefined;
+  const track = resolvedTrack(cls, tracks);
+  const course = courseById(track || '');
+  const selectValue = explicitTrack || trackForClass(cls) || 'none';
   return (
     <Card
       title={t('သင်ခန်းစာ တိုးတက်မှု')}
       sub={t('ကျောင်းသား တစ်ဦးချင်း ပြီးစီးမှုကို စီမံနိုင်သည် · စုစုပေါင်း 14 ခု', 'Manage each student’s completion · 14 total')}
       action={<span className="badge good">{t(`${deliveredLessons(db, cls).length} ခု ပို့ချပြီး`)}</span>}
     >
+            <div className="plan-track">
+        <div className="plan-track-main">
+          <span className="feed-dot"><Icon name="clipboard" /></span>
+          <div>
+            <strong>{t('သင်ကြားရေး အစီအစဉ်', 'Teaching track')}</strong>
+            <div className="sub">
+              {course
+                ? courseTitle(course, lang) + ' · ' + course.ages
+                : t('အစီအစဉ် မချိတ်ဆက်ထားပါ', 'No lesson plan linked')}
+            </div>
+          </div>
+        </div>
+        <div className="plan-track-actions">
+          <select
+            className="select plan-track-select"
+            value={selectValue}
+            onChange={(e) => setClassTrack(cls.id, e.target.value)}
+          >
+            {lessonCourses.map((c) => (
+              <option key={c.id} value={c.id}>{courseTitle(c, lang)}</option>
+            ))}
+            <option value="none">{t('အစီအစဉ် မချိတ်ဆက်ရန်', 'No plan track')}</option>
+          </select>
+          {track ? (
+            <button type="button" className="btn ghost sm" onClick={() => navigate('#/plans/' + track + '/1')}>
+              <Icon name="clipboard" /> {t('အစီအစဉ်များ ဖွင့်ရန်', 'Open plans')}
+            </button>
+          ) : null}
+        </div>
+      </div>
       <div className="lesson-list">
         {cls.lessons.map((l) => {
           const done = l.completedBy.length;
           const delivered = l.date <= db.meta.today;
           const open = openLesson === l.id;
+          const week = weekForLesson(l);
+          const plan = track ? planForWeek(track, week) : null;
+          const stats = prepStats(plan, prep);
           return (
             <div key={l.id} style={{ display: 'contents' }}>
               <div className={`lesson-row ${delivered && done ? 'done' : ''}`}>
                 <span className="lesson-order">{l.order}</span>
                 <div className="lesson-info">
                   <strong>{ln(l)}</strong>
-                  <span>{lsub(l)} · {fmtDate(l.date)}</span>
+                  <span>
+                    {lsub(l)} · {fmtDate(l.date)}
+                    {plan ? <em className="lesson-plan-hint"> · {en ? `Week ${week}` : `အပတ် ${week}`}: {plan.title}</em> : null}
+                  </span>
                 </div>
                 <div className="lesson-meta">{done}/{total}</div>
                 <div className="lesson-actions">
+                  {plan ? (
+                    <button
+                      type="button"
+                      className="btn ghost sm plan-btn"
+                      title={plan.title}
+                      onClick={() => navigate(`#/plans/${track}/${week}`)}
+                    >
+                      <Icon name="clipboard" />
+                      {t('အစီအစဉ်', 'Plan')}
+                      <span className={`plan-mini ${stats.done === stats.total ? 'done' : ''}`}>
+                        {stats.done}/{stats.total}
+                      </span>
+                    </button>
+                  ) : null}
                   {delivered ? (
                     <button type="button" className="btn ghost sm" onClick={() => setOpenLesson(open ? '' : l.id)}>
                       {open ? t('ပိတ်ရန်') : t('စီမံရန်')}
@@ -456,6 +524,7 @@ function ClassLessons({ db, cls, openLesson, setOpenLesson, toggleLesson }) {
     </Card>
   );
 }
+
 
 function ClassAssessments({ db, cls, assessment, pickedA, setPickedA, saveScore }) {
   const { t, en, an, asub, personName } = useI18n();

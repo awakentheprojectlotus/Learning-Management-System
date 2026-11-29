@@ -6,6 +6,14 @@ export default defineConfig({
   publicDir: false,
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'lesson-plans': ['./src/data/lessonPlans.js']
+        }
+      }
+    }
   }
 });

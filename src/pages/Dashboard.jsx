@@ -1,5 +1,5 @@
-import { useI18n, fmtDate } from '../i18n';
-import { Avatar, BarList, Icon, Kpi, LineChart, PageHead, StatusBadge, Dist, Card } from '../components/ui';
+import { useI18n, fmtDate, fmtShort, weekday } from '../i18n';
+import { Avatar, BarList, Icon, Kpi, LineChart, PageHead, StatusBadge, Dist, Card, Progress } from '../components/ui';
 import {
   attendanceTrend,
   classMetrics,
@@ -12,9 +12,17 @@ import {
   teacherMetrics,
   termProgress
 } from '../lib/model';
+import {
+  courseById,
+  courseTitle,
+  planForWeek,
+  prepStats,
+  resolvedTrack,
+  weekForLesson
+} from '../lib/plans';
 
-export default function Dashboard({ db, user, navigate, onExport }) {
-  const { t, en, cn, sn, personName, activity, greeting } = useI18n();
+export default function Dashboard({ db, user, navigate, onExport, prep, tracks }) {
+  const { t, en, lang, cn, sn, personName, activity, greeting } = useI18n();
   const classes = scopeClasses(db, user);
   const students = scopeStudents(db, user);
   const ov = overviewMetrics(db, classes, students);
@@ -39,6 +47,27 @@ export default function Dashboard({ db, user, navigate, onExport }) {
     .filter((x) => x.m.status !== 'good')
     .sort((a, b) => a.m.progress - b.m.progress)
     .slice(0, 5);
+
+  const prepAhead = [];
+  const seenPlans = new Set();
+  classes.forEach((c) => {
+    const track = resolvedTrack(c, tracks);
+    const course = courseById(track);
+    if (!track || !course) return;
+    const upcoming = c.lessons
+      .filter((l) => l.date >= db.meta.today)
+      .sort((a, b) => (a.date < b.date ? -1 : 1));
+    upcoming.forEach((lesson) => {
+      const week = weekForLesson(lesson);
+      const key = `${c.id}-${week}`;
+      if (seenPlans.has(key)) return;
+      const plan = planForWeek(track, week);
+      if (!plan) return;
+      seenPlans.add(key);
+      prepAhead.push({ cls: c, lesson, plan, course });
+    });
+  });
+  const nextPlans = prepAhead.sort((a, b) => (a.lesson.date < b.lesson.date ? -1 : 1)).slice(0, 4);
 
   const teachers = db.teachers.map((x) => teacherMetrics(db, x)).sort((a, b) => b.performance - a.performance);
   const activityItems = db.activity.slice(0, 6);
@@ -138,6 +167,62 @@ export default function Dashboard({ db, user, navigate, onExport }) {
           />
         )}
       </div>
+
+      {nextPlans.length ? (
+        <section className="card" style={{ marginBottom: 16 }}>
+          <div className="card-head">
+            <div>
+              <div className="card-title">{t('သင်ခန်းစာအတွက် ကြိုတင်ပြင်ဆင်ရန်', 'Prepare ahead')}</div>
+              <div className="card-sub">
+                {t(
+                  'နောက်လာမည့် သင်ခန်းစာများ၏ ပြင်ဆင်ရန် စာရင်းများ',
+                  'Preparation checklists for your next lessons'
+                )}
+              </div>
+            </div>
+            <button type="button" className="link-more" onClick={() => navigate('#/plans')}>
+              {t('အစီအစဉ်အားလုံး', 'All plans')} <Icon name="chevronRight" />
+            </button>
+          </div>
+          <div className="card-body">
+            <div className="prep-ahead">
+              {nextPlans.map(({ cls: c, lesson, plan, course }) => {
+                const stats = prepStats(plan, prep);
+                const week = weekForLesson(lesson);
+                return (
+                  <button
+                    key={`${c.id}-${week}`}
+                    type="button"
+                    className="prep-ahead-row"
+                    onClick={() => navigate(`#/plans/${course.id}/${week}`)}
+                  >
+                    <div className="prep-date">
+                      <b>{fmtShort(lesson.date)}</b>
+                      <span>{weekday(lesson.date)}</span>
+                    </div>
+                    <div className="prep-ahead-main">
+                      <span className="prep-kicker">
+                        {cn(c)} · {en ? `Week ${week}` : `အပတ် ${week}`} · {courseTitle(course, lang)}
+                      </span>
+                      <strong>{plan.title}</strong>
+                      <span className="sub">
+                        {plan.duration} · {plan.prep.length} {t('ပြင်ဆင်ရန်')}
+                      </span>
+                    </div>
+                    <div className="prep-ahead-progress">
+                      <span>
+                        {stats.done}/{stats.total} {t('ပြင်ဆင်ပြီး', 'prepared')}
+                      </span>
+                      <Progress value={stats.pct} thin />
+                    </div>
+                    <Icon name="chevronRight" className="chev" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid cols-2-1">
         <Card

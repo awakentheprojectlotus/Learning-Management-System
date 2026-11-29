@@ -11,6 +11,7 @@ import { ClassesList, ClassDetail } from './pages/Classes';
 import Curriculum from './pages/Curriculum';
 import Reports from './pages/Reports';
 import Portal from './pages/Portal';
+import Plans from './pages/Plans';
 import {
   classById,
   scopeClasses,
@@ -21,6 +22,8 @@ import { exportStudentsCsv } from './lib/exportCsv';
 
 const USER_KEY = 'myanmar-lms-user';
 const DATA_KEY = 'myanmar-lms-data-v1';
+const PREP_KEY = 'myanmar-lms-prep-v1';
+const TRACKS_KEY = 'myanmar-lms-tracks-v1';
 
 function parseHash() {
   const raw = (window.location.hash || '#/dashboard').replace(/^#\/?/, '');
@@ -39,6 +42,24 @@ function loadDb() {
     /* ignore */
   }
   return structuredClone(initialDb);
+}
+
+function loadPrep() {
+  try {
+    const saved = localStorage.getItem(PREP_KEY);
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+}
+
+function loadTracks() {
+  try {
+    const saved = localStorage.getItem(TRACKS_KEY);
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
 }
 
 function loadUser() {
@@ -83,11 +104,21 @@ function AppInner() {
   const [db, setDb] = useState(loadDb);
   const [user, setUser] = useState(loadUser);
   const [route, setRoute] = useState(parseHash);
+  const [prep, setPrep] = useState(loadPrep);
+  const [tracks, setTracks] = useState(loadTracks);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
     localStorage.setItem(DATA_KEY, JSON.stringify(db));
   }, [db]);
+
+  useEffect(() => {
+    localStorage.setItem(PREP_KEY, JSON.stringify(prep));
+  }, [prep]);
+
+  useEffect(() => {
+    localStorage.setItem(TRACKS_KEY, JSON.stringify(tracks));
+  }, [tracks]);
 
   useEffect(() => {
     const onHash = () => {
@@ -145,6 +176,25 @@ function AppInner() {
       fn(next);
       return next;
     });
+  }, []);
+
+  const togglePrep = useCallback((planId, itemId) => {
+    setPrep((prev) => {
+      const current = prev[planId] || { items: {} };
+      return {
+        ...prev,
+        [planId]: {
+          items: {
+            ...(current.items || {}),
+            [itemId]: !(current.items || {})[itemId]
+          }
+        }
+      };
+    });
+  }, []);
+
+  const setClassTrack = useCallback((classId, trackId) => {
+    setTracks((prev) => ({ ...prev, [classId]: trackId }));
   }, []);
 
   const updateAttendance = useCallback(
@@ -244,7 +294,20 @@ function AppInner() {
   }, [db, user, lang, notify, t]);
 
   const page = useMemo(() => {
-    const common = { db, user, navigate, notify, updateAttendance, saveScore, toggleLesson, onExport };
+    const common = {
+      db,
+      user,
+      navigate,
+      notify,
+      updateAttendance,
+      saveScore,
+      toggleLesson,
+      onExport,
+      prep,
+      togglePrep,
+      tracks,
+      setClassTrack
+    };
     switch (route.name) {
       case 'students':
         return route.id ? <StudentDetail {...common} id={route.id} /> : <StudentsList {...common} />;
@@ -258,6 +321,8 @@ function AppInner() {
         );
       case 'curriculum':
         return <Curriculum {...common} />;
+      case 'plans':
+        return <Plans {...common} route={route} />;
       case 'reports':
         return <Reports {...common} />;
       case 'me':
@@ -266,7 +331,21 @@ function AppInner() {
       default:
         return user && user.role === 'student' ? <Portal {...common} /> : <Dashboard {...common} />;
     }
-  }, [route, db, user, navigate, notify, updateAttendance, saveScore, toggleLesson, onExport]);
+  }, [
+    route,
+    db,
+    user,
+    navigate,
+    notify,
+    updateAttendance,
+    saveScore,
+    toggleLesson,
+    onExport,
+    prep,
+    togglePrep,
+    tracks,
+    setClassTrack
+  ]);
 
   if (!user) {
     return (
