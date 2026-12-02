@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useI18n, fmtDate, fmtShort, weekday } from '../i18n';
 import {
   Avatar,
@@ -9,10 +10,12 @@ import {
   LineChart,
   MiniProgress,
   PageHead,
+  PhoneCell,
   Ring,
   Stars
 } from '../components/ui';
 import { classMetrics, pct, teacherById, teacherMetrics } from '../lib/model';
+import { isValidPhone, telHref } from '../lib/phone';
 
 export function TeachersList({ db, user, navigate, onExport }) {
   const { t, personName, teacherRole } = useI18n();
@@ -45,6 +48,15 @@ export function TeachersList({ db, user, navigate, onExport }) {
                 <Stars rating={x.teacher.rating} />
               </div>
             </div>
+            {x.teacher.phone ? (
+              <a
+                className="teacher-phone"
+                href={telHref(x.teacher.phone)}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Icon name="phone" /> {x.teacher.phone}
+              </a>
+            ) : null}
             <div className="teacher-metrics">
               <div className="tm"><strong>{x.classCount}</strong><span>{t('အတန်း')}</span></div>
               <div className="tm"><strong>{x.students}</strong><span>{t('ကျောင်းသား')}</span></div>
@@ -71,8 +83,9 @@ export function TeachersList({ db, user, navigate, onExport }) {
   );
 }
 
-export function TeacherDetail({ db, id, user, navigate }) {
+export function TeacherDetail({ db, id, user, navigate, notify, updateTeacherPhone }) {
   const { t, en, cn, ln, an, personName, teacherRole } = useI18n();
+  const [editingPhone, setEditingPhone] = useState(false);
   const teacher = teacherById(db, id);
   if (!teacher || user.role !== 'admin') return <EmptyState title={t('ဝင်ခွင့် မရှိပါ', 'Access denied')} />;
   const x = teacherMetrics(db, teacher);
@@ -199,18 +212,76 @@ export function TeacherDetail({ db, id, user, navigate }) {
           <Card title={t('အတန်း စွမ်းဆောင်ရည်')} sub={t('တာဝန်ယူထားသော အတန်းများ')}>
             <BarList items={classBars} empty={t('အတန်း မရှိပါ')} />
           </Card>
-          <Card title={t('ဆရာ အချက်အလက်')}>
+          <Card
+            title={t('ဆရာ အချက်အလက်')}
+            action={
+              <button type="button" className="link-more" onClick={() => setEditingPhone((v) => !v)}>
+                <Icon name="edit" /> {t('တည်းဖြတ်ရန်', 'Edit')}
+              </button>
+            }
+          >
             <div className="info-list">
               <div className="kv"><span>{t('ရာထူး')}</span><strong>{teacherRole(teacher)}</strong></div>
               <div className="kv"><span>{t('ပညာအရည်အချင်း')}</span><strong>{teacher.qualification}</strong></div>
               <div className="kv"><span>{t('ဌာန')}</span><strong>Computer Science</strong></div>
               <div className="kv"><span>{t('အီးမေးလ်')}</span><strong style={{ fontFamily: 'var(--font)' }}>{teacher.email}</strong></div>
-              <div className="kv"><span>{t('ဖုန်း')}</span><strong style={{ fontFamily: 'var(--font)' }}>{teacher.phone}</strong></div>
+              <div className="kv"><span>{t('ဖုန်း')}</span><PhoneCell phone={teacher.phone} notify={notify} /></div>
               <div className="kv"><span>{t('စတင် တာဝန်ထမ်း')}</span><strong>{fmtDate(teacher.joined)}</strong></div>
             </div>
+            {editingPhone ? (
+              <TeacherPhoneEditor
+                teacher={teacher}
+                onCancel={() => setEditingPhone(false)}
+                onSave={(phone) => {
+                  updateTeacherPhone(teacher.id, phone);
+                  setEditingPhone(false);
+                  notify(t('ဖုန်းနံပါတ် သိမ်းဆည်းပြီး', 'Phone number saved'));
+                }}
+              />
+            ) : null}
           </Card>
         </div>
       </div>
     </>
+  );
+}
+
+function TeacherPhoneEditor({ teacher, onSave, onCancel }) {
+  const { t } = useI18n();
+  const [phone, setPhone] = useState(teacher.phone || '');
+  const [error, setError] = useState('');
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!isValidPhone(phone)) {
+      setError(t('ဖုန်းနံပါတ် မှားယွင်းနေပါသည်။', 'Invalid phone number.'));
+      return;
+    }
+    setError('');
+    onSave(phone);
+  };
+
+  return (
+    <form className="contact-editor single" onSubmit={submit}>
+      <div className="field">
+        <label className="mm-label">{t('ဆရာ၊ ဆရာမ ဖုန်း', 'Teacher phone')}</label>
+        <input
+          className="input"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          inputMode="tel"
+          placeholder="09-xxx-xxx-xxx"
+        />
+      </div>
+      {error ? <div className="contact-error">{error}</div> : null}
+      <div className="form-actions">
+        <button type="button" className="btn ghost sm" onClick={onCancel}>
+          {t('မလုပ်တော့ပါ', 'Cancel')}
+        </button>
+        <button type="submit" className="btn primary sm">
+          {t('သိမ်းဆည်းရန်', 'Save')}
+        </button>
+      </div>
+    </form>
   );
 }

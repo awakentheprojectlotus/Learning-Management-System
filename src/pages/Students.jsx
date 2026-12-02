@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { useI18n, fmtDate } from '../i18n';
-import { Icon, Avatar, PageHead, Kpi, Ring, StatusBadge, MiniProgress, EmptyState, Card } from '../components/ui';
+import {
+  Icon,
+  Avatar,
+  PageHead,
+  Kpi,
+  Ring,
+  StatusBadge,
+  MiniProgress,
+  EmptyState,
+  Card,
+  PhoneCell,
+  GenderBadge
+} from '../components/ui';
 import {
   classRanking,
   pct,
@@ -10,17 +22,20 @@ import {
   studentMetrics,
   teacherById
 } from '../lib/model';
+import { isValidPhone } from '../lib/phone';
 
-export function StudentsList({ db, user, navigate, onExport }) {
+export function StudentsList({ db, user, navigate, onExport, notify }) {
   const { t, en, cn, personName } = useI18n();
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
+  const [genderFilter, setGenderFilter] = useState('all');
   const [sort, setSort] = useState('progress');
   const classes = scopeClasses(db, user);
   const all = scopeStudents(db, user).map((s) => ({ s, m: studentMetrics(db, s) }));
 
   const filtered = all.filter((x) => {
     if (classFilter !== 'all' && x.s.classId !== classFilter) return false;
+    if (genderFilter !== 'all' && x.s.gender !== genderFilter) return false;
     if (!search.trim()) return true;
     const q = search.trim().toLowerCase();
     return [x.s.name, x.s.nameEn, x.s.id, x.m.cls.code].join(' ').toLowerCase().includes(q);
@@ -66,6 +81,11 @@ export function StudentsList({ db, user, navigate, onExport }) {
               </option>
             ))}
           </select>
+          <select className="select" value={genderFilter} onChange={(e) => setGenderFilter(e.target.value)}>
+            <option value="all">{t('ကျား/မ အားလုံး')}</option>
+            <option value="male">{t('ကျား')}</option>
+            <option value="female">{t('မိန်းမ')}</option>
+          </select>
           <select className="select" value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="progress">{t('တိုးတက်မှု (အမြင့်→အနိမ့်)')}</option>
             <option value="progressAsc">{t('တိုးတက်မှု (အနိမ့်→အမြင့်)')}</option>
@@ -77,11 +97,13 @@ export function StudentsList({ db, user, navigate, onExport }) {
           <span className="count">{t(`${filtered.length} ဦး`)}</span>
         </div>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table students-table">
             <thead>
               <tr>
                 <th>{t('ကျောင်းသား')}</th>
+                <th>{t('ကျား/မ')}</th>
                 <th>{t('အတန်း')}</th>
+                <th>{t('ဆက်သွယ်ရေး')}</th>
                 <th>{t('တိုးတက်မှု')}</th>
                 <th>{t('ပျမ်းမျှ အမှတ်')}</th>
                 <th>{t('တက်ရောက်မှု')}</th>
@@ -103,8 +125,21 @@ export function StudentsList({ db, user, navigate, onExport }) {
                       </div>
                     </div>
                   </td>
+                  <td><GenderBadge gender={x.s.gender} /></td>
                   <td>
                     <span className="badge muted">{cn(x.m.cls)}</span>
+                  </td>
+                  <td>
+                    <div className="contact-stack">
+                      <div className="contact-line" title={t('ကျောင်းသား ဖုန်း', 'Student phone')}>
+                        <Icon name="user" className="contact-icon" />
+                        <PhoneCell phone={x.s.phone} notify={notify} />
+                      </div>
+                      <div className="contact-line" title={t('အုပ်ထိန်းသူ ဖုန်း')}>
+                        <Icon name="shield" className="contact-icon" />
+                        <PhoneCell phone={x.s.guardianPhone} notify={notify} />
+                      </div>
+                    </div>
                   </td>
                   <td><MiniProgress value={x.m.progress * 100} /></td>
                   <td className="num">
@@ -135,8 +170,8 @@ export function StudentsList({ db, user, navigate, onExport }) {
   );
 }
 
-export function StudentDetail({ db, id, navigate }) {
-  const { t, en, cn, personName, an, asub, ln, lsub } = useI18n();
+export function StudentDetail({ db, id, navigate, user, notify, updateStudentContact }) {
+  const { t, en, cn, personName, an, asub, ln, lsub, gender } = useI18n();
   const student = studentById(db, id);
   if (!student) return <EmptyState title={t('ကျောင်းသား မတွေ့ပါ', 'Student not found')} />;
   const m = studentMetrics(db, student);
@@ -184,6 +219,7 @@ export function StudentDetail({ db, id, navigate }) {
           <div className="ph-meta">
             <span><Icon name="classes" />{cn(cls)} · {cls.code}</span>
             <span><Icon name="user" />{t('အမှတ်စဉ်')} {student.roll}</span>
+            <span><Icon name={student.gender} />{gender(student.gender)}</span>
             <span><Icon name="cap" />{en ? `Rank ${rank} / ${ranking.length}` : `အတန်း ${rank} / ${ranking.length}`}</span>
           </div>
         </div>
@@ -272,19 +308,150 @@ export function StudentDetail({ db, id, navigate }) {
               <div className="stat"><div className="stat-value">{m.absent}</div><div className="stat-label">{t('မတက်')}</div></div>
             </div>
           </Card>
-          <Card title={t('ကျောင်းသား အချက်အလက်')}>
-            <div className="info-list">
-              <div className="kv"><span>{en ? 'Name (Myanmar)' : 'အမည် (English)'}</span><strong>{en ? student.name : student.nameEn}</strong></div>
-              <div className="kv"><span>{t('အီးမေးလ်')}</span><strong style={{ fontFamily: 'var(--font)' }}>{student.email}</strong></div>
-              <div className="kv"><span>{t('ဖုန်း')}</span><strong style={{ fontFamily: 'var(--font)' }}>{student.phone}</strong></div>
-              <div className="kv"><span>{t('အုပ်ထိန်းသူ')}</span><strong>{student.guardian} ({t(student.guardianRelation)})</strong></div>
-              <div className="kv"><span>{t('အုပ်ထိန်းသူ ဖုန်း')}</span><strong style={{ fontFamily: 'var(--font)' }}>{student.guardianPhone}</strong></div>
-              <div className="kv"><span>{t('စာသင်နှစ် စတင်')}</span><strong>{fmtDate(student.joined)}</strong></div>
-              <div className="kv"><span>{t('အတန်းပိုင်ဆရာ')}</span><strong>{teacher ? personName(teacher) : '—'}</strong></div>
-            </div>
-          </Card>
+          <StudentContactCard
+            key={student.id}
+            student={student}
+            teacher={teacher}
+            user={user}
+            notify={notify}
+            onSave={updateStudentContact}
+          />
         </div>
       </div>
     </>
+  );
+}
+
+function StudentContactCard({ student, teacher, user, notify, onSave }) {
+  const { t, en, personName, gender } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const canEdit = user && user.role === 'admin';
+
+  return (
+    <Card
+      title={t('ကျောင်းသား အချက်အလက်')}
+      action={
+        canEdit ? (
+          <button type="button" className="link-more" onClick={() => setEditing((v) => !v)}>
+            <Icon name="edit" /> {t('တည်းဖြတ်ရန်', 'Edit')}
+          </button>
+        ) : null
+      }
+    >
+      <div className="info-list">
+        <div className="kv">
+          <span>{en ? 'Name (Myanmar)' : 'အမည် (English)'}</span>
+          <strong>{en ? student.name : student.nameEn}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('အီးမေးလ်')}</span>
+          <strong style={{ fontFamily: 'var(--font)' }}>{student.email}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('ကျား/မ')}</span>
+          <strong className="gender-inline"><Icon name={student.gender} />{gender(student.gender)}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('ဖုန်း')}</span>
+          <PhoneCell phone={student.phone} notify={notify} />
+        </div>
+        <div className="kv">
+          <span>{t('အုပ်ထိန်းသူ')}</span>
+          <strong>{student.guardian || '—'}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('ဆက်ဆံရေး', 'Relationship')}</span>
+          <strong>{student.guardianRelation ? t(student.guardianRelation) : '—'}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('အုပ်ထိန်းသူ ဖုန်း')}</span>
+          <PhoneCell phone={student.guardianPhone} notify={notify} />
+        </div>
+        <div className="kv">
+          <span>{t('စာသင်နှစ် စတင်')}</span>
+          <strong>{fmtDate(student.joined)}</strong>
+        </div>
+        <div className="kv">
+          <span>{t('အတန်းပိုင်ဆရာ')}</span>
+          <strong>{teacher ? personName(teacher) : '—'}</strong>
+        </div>
+      </div>
+      {editing ? (
+        <GuardianEditor
+          student={student}
+          onCancel={() => setEditing(false)}
+          onSave={(patch) => {
+            onSave(student.id, patch);
+            setEditing(false);
+            notify(t('ဆက်သွယ်ရေး အချက်အလက် သိမ်းဆည်းပြီး', 'Contact details saved'));
+          }}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function GuardianEditor({ student, onSave, onCancel }) {
+  const { t } = useI18n();
+  const [form, setForm] = useState({
+    guardian: student.guardian || '',
+    guardianRelation: student.guardianRelation || '',
+    guardianPhone: student.guardianPhone || '',
+    phone: student.phone || ''
+  });
+  const [error, setError] = useState('');
+
+  const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!isValidPhone(form.guardianPhone) || !isValidPhone(form.phone)) {
+      setError(t('ဖုန်းနံပါတ် မှားယွင်းနေပါသည်။', 'Invalid phone number.'));
+      return;
+    }
+    setError('');
+    onSave(form);
+  };
+
+  return (
+    <form className="contact-editor" onSubmit={submit}>
+      <div className="field">
+        <label className="mm-label">{t('အုပ်ထိန်းသူ အမည်', 'Guardian name')}</label>
+        <input className="input" value={form.guardian} onChange={set('guardian')} />
+      </div>
+      <div className="field">
+        <label className="mm-label">{t('ဆက်ဆံရေး', 'Relationship')}</label>
+        <input className="input" value={form.guardianRelation} onChange={set('guardianRelation')} />
+      </div>
+      <div className="field">
+        <label className="mm-label">{t('အုပ်ထိန်းသူ ဖုန်း')}</label>
+        <input
+          className="input"
+          value={form.guardianPhone}
+          onChange={set('guardianPhone')}
+          inputMode="tel"
+          placeholder="09-xxx-xxx-xxx"
+        />
+      </div>
+      <div className="field">
+        <label className="mm-label">{t('ကျောင်းသား ဖုန်း', 'Student phone')}</label>
+        <input
+          className="input"
+          value={form.phone}
+          onChange={set('phone')}
+          inputMode="tel"
+          placeholder="09-xxx-xxx-xxx"
+        />
+      </div>
+      {error ? <div className="contact-error">{error}</div> : null}
+      <div className="form-actions">
+        <button type="button" className="btn ghost sm" onClick={onCancel}>
+          {t('မလုပ်တော့ပါ', 'Cancel')}
+        </button>
+        <button type="submit" className="btn primary sm">
+          {t('သိမ်းဆည်းရန်', 'Save')}
+        </button>
+      </div>
+    </form>
   );
 }

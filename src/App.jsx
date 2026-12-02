@@ -12,6 +12,7 @@ import Curriculum from './pages/Curriculum';
 import Reports from './pages/Reports';
 import Portal from './pages/Portal';
 import Plans from './pages/Plans';
+import Contacts from './pages/Contacts';
 import {
   classById,
   scopeClasses,
@@ -197,6 +198,30 @@ function AppInner() {
     setTracks((prev) => ({ ...prev, [classId]: trackId }));
   }, []);
 
+  const updateStudentContact = useCallback(
+    (studentId, patch) => {
+      mutate((next) => {
+        const student = next.students.find((s) => s.id === studentId);
+        if (!student) return;
+        if ('guardian' in patch) student.guardian = String(patch.guardian || '').trim();
+        if ('guardianRelation' in patch) student.guardianRelation = String(patch.guardianRelation || '').trim();
+        if ('guardianPhone' in patch) student.guardianPhone = String(patch.guardianPhone || '').trim();
+        if ('phone' in patch) student.phone = String(patch.phone || '').trim();
+      });
+    },
+    [mutate]
+  );
+
+  const updateTeacherPhone = useCallback(
+    (teacherId, phone) => {
+      mutate((next) => {
+        const teacher = next.teachers.find((t) => t.id === teacherId);
+        if (teacher) teacher.phone = String(phone || '').trim();
+      });
+    },
+    [mutate]
+  );
+
   const updateAttendance = useCallback(
     (classId, lessonId, studentId, status) => {
       mutate((next) => {
@@ -306,7 +331,9 @@ function AppInner() {
       prep,
       togglePrep,
       tracks,
-      setClassTrack
+      setClassTrack,
+      updateStudentContact,
+      updateTeacherPhone
     };
     switch (route.name) {
       case 'students':
@@ -323,6 +350,8 @@ function AppInner() {
         return <Curriculum {...common} />;
       case 'plans':
         return <Plans {...common} route={route} />;
+      case 'contacts':
+        return <Contacts {...common} />;
       case 'reports':
         return <Reports {...common} />;
       case 'me':
@@ -344,7 +373,9 @@ function AppInner() {
     prep,
     togglePrep,
     tracks,
-    setClassTrack
+    setClassTrack,
+    updateStudentContact,
+    updateTeacherPhone
   ]);
 
   if (!user) {

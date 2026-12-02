@@ -340,7 +340,35 @@ const STATIC = {
   'နောက်လာမည့် သင်ခန်းစာများ၏ ပြင်ဆင်ရန် စာရင်းများ': 'Preparation checklists for your next lessons',
   'အစီအစဉ် မချိတ်ဆက်ထားပါ': 'No lesson plan linked',
   'အစီအစဉ် မချိတ်ဆက်ရန်': 'No plan track',
-  'အစီအစဉ် မတွေ့ပါ': 'No plan found'
+  'အစီအစဉ် မတွေ့ပါ': 'No plan found',
+  'ဆက်သွယ်ရန်': 'Contacts',
+  'ဆက်သွယ်ရေး': 'Contact',
+  'ကျား': 'Male',
+  'မိန်းမ': 'Female',
+  'ကျား/မ': 'Gender',
+  'ကျား/မ အားလုံး': 'All genders',
+  'အုပ်ထိန်းသူများ': 'Guardians',
+  'ဆရာ၊ ဆရာမ ဖုန်း': 'Teacher phone',
+  'ဖုန်းနံပါတ် မရှိပါ': 'No phone number',
+  'ဖုန်းနံပါတ် ကူးယူပြီး': 'Phone number copied',
+  'ကူးယူ၍ မရပါ': 'Could not copy',
+  'ဖုန်းခေါ်ရန်': 'Call',
+  'ကူးယူရန်': 'Copy',
+  'တည်းဖြတ်ရန်': 'Edit',
+  'သိမ်းဆည်းရန်': 'Save',
+  'မလုပ်တော့ပါ': 'Cancel',
+  'အုပ်ထိန်းသူ အမည်': 'Guardian name',
+  'ဆက်ဆံရေး': 'Relationship',
+  'ဖုန်းနံပါတ် မှားယွင်းနေပါသည်။': 'Invalid phone number.',
+  'ဆက်သွယ်ရေး အချက်အလက် သိမ်းဆည်းပြီး': 'Contact details saved',
+  'ဖုန်းနံပါတ် သိမ်းဆည်းပြီး': 'Phone number saved',
+  'ဆက်သွယ်ရေး CSV ဒေါင်းလုဒ် စတင်ပါပြီ': 'Contact CSV download started',
+  'ကျောင်းသား ဖုန်း': 'Student phone',
+  'အမည် သို့မဟုတ် ဖုန်းနံပါတ် ရှာရန်': 'Search name or phone number',
+  'ကြည့်ရန်': 'View',
+  'ဖုန်းနံပါတ် မရှိ': 'Missing numbers',
+  'ဖြည့်စွက်ရန် လိုအပ်သည်': 'Needs to be completed',
+  'ဆက်သွယ်ရန် အချက်အလက် မတွေ့ပါ': 'No contacts found',
 };
 
 const PATTERNS = {
@@ -431,6 +459,7 @@ export function I18nProvider({ lang, setLang, children }) {
     const an = (a) => (a ? (en ? a.titleEn : a.title) : '');
     const asub = (a) => (a ? (en ? a.title : a.titleEn) : '');
     const sn = (s) => (s ? (en ? s.name : s.nameMm) : '');
+    const gender = (g) => (g === 'female' ? t('မိန်းမ') : g === 'male' ? t('ကျား') : '—');
     const teacherRole = (x) => (x ? (en ? x.designationEn : x.designation) : '');
     const activity = (x) => (x ? (en ? x.textEn : x.text) : '');
     const grade = (g) =>
@@ -467,6 +496,7 @@ export function I18nProvider({ lang, setLang, children }) {
       an,
       asub,
       sn,
+      gender,
       teacherRole,
       activity,
       grade,

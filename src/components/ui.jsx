@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useI18n, fmtShort, weekday } from '../i18n';
 import { statusInfo } from '../lib/model';
+import { copyText, telHref } from '../lib/phone';
 
 const ICONS = {
   dashboard:
@@ -22,6 +23,10 @@ const ICONS = {
     '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   check: '<path d="m4 12.5 5 5L20 6.5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  male: '<circle cx="10" cy="14" r="4.4"/><path d="M13.5 10.5 20 4"/><path d="M15 4h5v5"/>',
+  female: '<circle cx="12" cy="9" r="4.4"/><path d="M12 13.4V21"/><path d="M9 18h6"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z"/>',
   download: '<path d="M12 3v11"/><path d="m7.5 10.5 4.5 4 4.5-4"/><path d="M4 19h16"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z"/>',
   menu: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
@@ -247,6 +252,44 @@ export function StatusBadge({ status }) {
       <i className="dot" />
       {t(info.label)}
     </span>
+  );
+}
+
+export function GenderBadge({ gender }) {
+  const { t } = useI18n();
+  if (!gender) return <span className="badge muted">—</span>;
+  return (
+    <span className={`badge gender-${gender}`}>
+      <Icon name={gender} />
+      {gender === 'male' ? t('ကျား') : t('မိန်းမ')}
+    </span>
+  );
+}
+
+export function PhoneCell({ phone, notify }) {
+  const { t } = useI18n();
+  if (!phone) {
+    return <span className="badge muted">{t('ဖုန်းနံပါတ် မရှိပါ', 'No phone number')}</span>;
+  }
+  const copy = async () => {
+    const ok = await copyText(phone);
+    if (notify) {
+      notify(
+        ok ? t('ဖုန်းနံပါတ် ကူးယူပြီး', 'Phone number copied') : t('ကူးယူ၍ မရပါ', 'Could not copy'),
+        ok ? 'success' : 'error'
+      );
+    }
+  };
+  return (
+    <div className="phone-cell" onClick={(e) => e.stopPropagation()}>
+      <a className="phone-link" href={telHref(phone)} title={t('ဖုန်းခေါ်ရန်', 'Call')}>
+        <Icon name="phone" />
+        <span>{phone}</span>
+      </a>
+      <button type="button" className="icon-btn tiny" onClick={copy} title={t('ကူးယူရန်', 'Copy')}>
+        <Icon name="copy" />
+      </button>
+    </div>
   );
 }
 

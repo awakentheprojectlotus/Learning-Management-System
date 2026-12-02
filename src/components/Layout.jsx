@@ -15,6 +15,7 @@ function navItems(user) {
     { route: 'dashboard', key: 'ဒက်ရှ်ဘုတ်', en: 'Dashboard', icon: 'dashboard' },
     { route: 'students', key: 'ကျောင်းသားများ', en: 'Students', icon: 'students' },
     { route: 'teachers', key: 'ဆရာ၊ ဆရာမများ', en: 'Teachers', icon: 'teachers' },
+    { route: 'contacts', key: 'ဆက်သွယ်ရန်', en: 'Contacts', icon: 'phone' },
     { route: 'classes', key: 'အတန်းများ', en: 'Classes', icon: 'classes' },
     { route: 'curriculum', key: 'သင်ရိုးညွှန်းတမ်း', en: 'Curriculum', icon: 'book' },
     { route: 'plans', key: 'သင်ခန်းစာ အစီအစဉ်များ', en: 'Lesson Plans', icon: 'clipboard' },
@@ -55,6 +56,9 @@ export default function Layout({ db, user, route, navigate, logout, onNotify, ch
   } else if (route.name === 'plans') {
     pageTitle = t('သင်ခန်းစာ အစီအစဉ်များ');
     crumb = 'Lesson Plans';
+  } else if (route.name === 'contacts') {
+    pageTitle = t('ဆက်သွယ်ရန်');
+    crumb = 'Contacts';
   } else if (route.name === 'reports') {
     pageTitle = t('အစီရင်ခံစာများ');
     crumb = 'Reports';
