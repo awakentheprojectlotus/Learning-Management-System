@@ -452,6 +452,9 @@ function ClassLessons({ db, cls, openLesson, setOpenLesson, toggleLesson, naviga
               <Icon name="clipboard" /> {t('အစီအစဉ်များ ဖွင့်ရန်', 'Open plans')}
             </button>
           ) : null}
+          <button type="button" className="btn ghost sm" onClick={() => navigate('#/feedback/' + cls.id)}>
+            <Icon name="activity" /> {t('တုံ့ပြန်ချက်', 'Feedback')}
+          </button>
         </div>
       </div>
       <div className="lesson-list">

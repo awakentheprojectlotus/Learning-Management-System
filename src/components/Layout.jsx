@@ -8,7 +8,8 @@ function navItems(user) {
     return [
       { route: 'me', key: 'ကျွန်ုပ်၏ တိုးတက်မှု', en: 'My Progress', icon: 'target' },
       { route: 'classes', key: 'ကျွန်ုပ်၏ အတန်း', en: 'My Class', icon: 'classes' },
-      { route: 'curriculum', key: 'သင်ရိုးညွှန်းတမ်း', en: 'Curriculum', icon: 'book' }
+      { route: 'curriculum', key: 'သင်ရိုးညွှန်းတမ်း', en: 'Curriculum', icon: 'book' },
+      { route: 'feedback', key: 'အတန်း စစ်ဆေးမှု', en: 'Check-in', icon: 'activity' }
     ];
   }
   const items = [
@@ -19,6 +20,7 @@ function navItems(user) {
     { route: 'classes', key: 'အတန်းများ', en: 'Classes', icon: 'classes' },
     { route: 'curriculum', key: 'သင်ရိုးညွှန်းတမ်း', en: 'Curriculum', icon: 'book' },
     { route: 'plans', key: 'သင်ခန်းစာ အစီအစဉ်များ', en: 'Lesson Plans', icon: 'clipboard' },
+    { route: 'feedback', key: 'တုံ့ပြန်ချက်', en: 'Feedback', icon: 'activity' },
     { route: 'reports', key: 'အစီရင်ခံစာများ', en: 'Reports', icon: 'chart' }
   ];
   return user.role === 'teacher' ? items.filter((i) => i.route !== 'teachers') : items;
@@ -59,6 +61,9 @@ export default function Layout({ db, user, route, navigate, logout, onNotify, ch
   } else if (route.name === 'contacts') {
     pageTitle = t('ဆက်သွယ်ရန်');
     crumb = 'Contacts';
+  } else if (route.name === 'feedback') {
+    pageTitle = user.role === 'student' ? t('အတန်း စစ်ဆေးမှု') : t('တုံ့ပြန်ချက်');
+    crumb = user.role === 'student' ? 'Check-in' : 'Feedback';
   } else if (route.name === 'reports') {
     pageTitle = t('အစီရင်ခံစာများ');
     crumb = 'Reports';

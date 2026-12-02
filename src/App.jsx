@@ -13,6 +13,7 @@ import Reports from './pages/Reports';
 import Portal from './pages/Portal';
 import Plans from './pages/Plans';
 import Contacts from './pages/Contacts';
+import Feedback from './pages/Feedback';
 import {
   classById,
   scopeClasses,
@@ -20,11 +21,13 @@ import {
   studentById
 } from './lib/model';
 import { exportStudentsCsv } from './lib/exportCsv';
+import { buildFeedbackSeed } from './lib/feedback';
 
 const USER_KEY = 'myanmar-lms-user';
 const DATA_KEY = 'myanmar-lms-data-v1';
 const PREP_KEY = 'myanmar-lms-prep-v1';
 const TRACKS_KEY = 'myanmar-lms-tracks-v1';
+const FEEDBACK_KEY = 'myanmar-lms-feedback-v1';
 
 function parseHash() {
   const raw = (window.location.hash || '#/dashboard').replace(/^#\/?/, '');
@@ -52,6 +55,16 @@ function loadPrep() {
   } catch {
     return {};
   }
+}
+
+function loadFeedback() {
+  try {
+    const saved = localStorage.getItem(FEEDBACK_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {
+    /* ignore */
+  }
+  return buildFeedbackSeed(initialDb);
 }
 
 function loadTracks() {
@@ -107,6 +120,7 @@ function AppInner() {
   const [route, setRoute] = useState(parseHash);
   const [prep, setPrep] = useState(loadPrep);
   const [tracks, setTracks] = useState(loadTracks);
+  const [feedback, setFeedback] = useState(loadFeedback);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -120,6 +134,10 @@ function AppInner() {
   useEffect(() => {
     localStorage.setItem(TRACKS_KEY, JSON.stringify(tracks));
   }, [tracks]);
+
+  useEffect(() => {
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(feedback));
+  }, [feedback]);
 
   useEffect(() => {
     const onHash = () => {
@@ -152,7 +170,7 @@ function AppInner() {
   useEffect(() => {
     if (!user || !db) return;
     let target = null;
-    if (user.role === 'student' && !['me', 'classes', 'curriculum'].includes(route.name)) {
+    if (user.role === 'student' && !['me', 'classes', 'curriculum', 'feedback'].includes(route.name)) {
       target = '#/me';
     } else if (user.role === 'student' && route.name === 'classes' && route.id) {
       target = '#/classes';
@@ -196,6 +214,54 @@ function AppInner() {
 
   const setClassTrack = useCallback((classId, trackId) => {
     setTracks((prev) => ({ ...prev, [classId]: trackId }));
+  }, []);
+
+  const ensureFeedback = (next, classId, lessonId) => {
+    next[classId] = next[classId] || {};
+    next[classId][lessonId] = next[classId][lessonId] || { moods: {}, understanding: {}, teacher: {} };
+    next[classId][lessonId].moods = next[classId][lessonId].moods || {};
+    next[classId][lessonId].understanding = next[classId][lessonId].understanding || {};
+    next[classId][lessonId].teacher = next[classId][lessonId].teacher || {};
+    return next[classId][lessonId];
+  };
+
+  const saveMood = useCallback((classId, lessonId, studentId, mood, note) => {
+    setFeedback((prev) => {
+      const next = structuredClone(prev);
+      const rec = ensureFeedback(next, classId, lessonId);
+      rec.moods[studentId] = {
+        mood,
+        note: String(note || '').trim(),
+        at: new Date().toISOString()
+      };
+      return next;
+    });
+  }, []);
+
+  const saveUnderstanding = useCallback((classId, lessonId, studentId, rating, note) => {
+    setFeedback((prev) => {
+      const next = structuredClone(prev);
+      const rec = ensureFeedback(next, classId, lessonId);
+      rec.understanding[studentId] = {
+        rating: Number(rating),
+        note: String(note || '').trim(),
+        at: new Date().toISOString()
+      };
+      return next;
+    });
+  }, []);
+
+  const saveTeacherFeedback = useCallback((classId, lessonId, patch) => {
+    setFeedback((prev) => {
+      const next = structuredClone(prev);
+      const rec = ensureFeedback(next, classId, lessonId);
+      rec.teacher = {
+        ...rec.teacher,
+        ...patch,
+        at: new Date().toISOString()
+      };
+      return next;
+    });
   }, []);
 
   const updateStudentContact = useCallback(
@@ -333,7 +399,11 @@ function AppInner() {
       tracks,
       setClassTrack,
       updateStudentContact,
-      updateTeacherPhone
+      updateTeacherPhone,
+      feedback,
+      saveMood,
+      saveUnderstanding,
+      saveTeacherFeedback
     };
     switch (route.name) {
       case 'students':
@@ -352,6 +422,8 @@ function AppInner() {
         return <Plans {...common} route={route} />;
       case 'contacts':
         return <Contacts {...common} />;
+      case 'feedback':
+        return <Feedback {...common} route={route} />;
       case 'reports':
         return <Reports {...common} />;
       case 'me':
@@ -375,7 +447,11 @@ function AppInner() {
     tracks,
     setClassTrack,
     updateStudentContact,
-    updateTeacherPhone
+    updateTeacherPhone,
+    feedback,
+    saveMood,
+    saveUnderstanding,
+    saveTeacherFeedback
   ]);
 
   if (!user) {

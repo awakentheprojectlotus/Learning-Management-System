@@ -73,6 +73,11 @@ export default function Portal({ db, user, navigate }) {
         eyebrow={`${db.meta.academicYear} · ${t(db.meta.term)}`}
         title={`${greeting()}${en ? ', ' : '၊ '}${personName(student)}`}
         sub={t('သင့် ကွန်ပျူတာသိပ္ပံ တိုးတက်မှု၊ အမှတ်နှင့် တက်ရောက်မှုကို ဤနေရာတွင် ကြည့်ရှုနိုင်ပါသည်။')}
+        actions={
+          <button type="button" className="btn primary" onClick={() => navigate('#/feedback')}>
+            <Icon name="activity" /> {t('အတန်း စစ်ဆေးမှု')}
+          </button>
+        }
       />
       <div className="profile-head">
         <Avatar person={student} size={66} />

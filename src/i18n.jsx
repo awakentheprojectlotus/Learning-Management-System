@@ -342,6 +342,8 @@ const STATIC = {
   'အစီအစဉ် မချိတ်ဆက်ရန်': 'No plan track',
   'အစီအစဉ် မတွေ့ပါ': 'No plan found',
   'ဆက်သွယ်ရန်': 'Contacts',
+  'အတန်း စစ်ဆေးမှု': 'Check-in',
+  'တုံ့ပြန်ချက်': 'Feedback',
   'ဆက်သွယ်ရေး': 'Contact',
   'ကျား': 'Male',
   'မိန်းမ': 'Female',
